@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anonymous Confession</title>
+<style>
+/* 🌈 Body & Background */
+body{
+    margin:0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#4e73df,#1cc88a);
+    transition:0.4s;
+}
+body.dark{
+    background: linear-gradient(135deg,#141e30,#243b55);
+}
+
+/* Header */
+header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 20px;
+    color:white;
+}
+header h2{
+    margin:0;
+}
+.dark-toggle{
+    background:none;
+    border:none;
+    font-size:18px;
+    color:white;
+    cursor:pointer;
+}
+
+/* Center nickname page */
+.center{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+/* Glass Card */
+.glass-card{
+    background:rgba(255,255,255,0.2);
+    backdrop-filter: blur(15px);
+    padding:15px;
+    margin:15px;
+    border-radius:20px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.2);
+    animation:fadeIn 0.6s ease;
+}
+
+/* Container */
+.container{
+    max-width:500px;
+    margin:auto;
+    padding:10px;
+}
+
+/* Inputs & Buttons */
+textarea,input{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    margin-top:8px;
+}
+button{
+    padding:10px 18px;
+    border:none;
+    border-radius:25px;
+    background:#fff;
+    cursor:pointer;
+    margin-top:10px;
+    font-weight:bold;
+    transition:0.3s;
+}
+button:hover{
+    transform:scale(1.05);
+}
+
+/* Reactions */
+.react span{
+    margin-right:15px;
+    cursor:pointer;
+    font-weight:bold;
+    transition:0.3s;
+}
+.react span:hover{
+    transform:scale(1.2);
+}
+
+/* Comments */
+.comment{
+    background:rgba(255,255,255,0.4);
+    padding:6px;
+    border-radius:10px;
+    margin-top:5px;
+}
+
+/* Floating Button */
+.floating-btn{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    background:#ff4757;
+    color:white;
+    font-size:18px;
+    width:50px;
+    height:50px;
+    border-radius:50%;
+    border:none;
+    box-shadow:0 5px 15px rgba(0,0,0,0.3);
+}
+
+/* Animations */
+@keyframes fadeIn{
+    from{opacity:0; transform:translateY(20px);}
+    to{opacity:1; transform:translateY(0);}
+}
+
+@media(max-width:600px){
+    .container{padding:5px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h2>Confessions</h2>
+    <button class="dark-toggle" onclick="toggleDark()">🌙</button>
+</header>
+
+<!-- Nickname Page -->
+<div id="nicknamePage" class="center">
+    <div class="glass-card">
+        <h2>Choose a Nickname</h2>
+        <input type="text" id="nickname">
+        <button onclick="saveNickname()">Enter</button>
+    </div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp" style="display:none;">
+    <div class="container">
+
+        <div class="glass-card post-box">
+            <textarea id="postContent" placeholder="Share your confession..."></textarea>
+            <button onclick="addPost()">Post</button>
+        </div>
+
+        <div id="feed"></div>
+    </div>
+
+    <button class="floating-btn" onclick="scrollToTop()">⬆</button>
+</div>
+
+<script>
+// 💻 Variables
+let nickname = localStorage.getItem("nickname");
+let posts = JSON.parse(localStorage.getItem("posts")) || [];
+
+// ✅ Check nickname
+if(nickname){
+    document.getElementById("nicknamePage").style.display="none";
+    document.getElementById("mainApp").style.display="block";
+    loadPosts();
+}
+
+// 🌟 Functions
+
+function saveNickname(){
+    let nick = document.getElementById("nickname").value;
+    if(nick){
+        localStorage.setItem("nickname", nick);
+        location.reload();
+    }
+}
+
+function addPost(){
+    let content = document.getElementById("postContent").value;
+    if(content=="") return;
+    posts.push({
+        id: Date.now(),
+        nick: nickname,
+        content: content,
+        love:0,
+        care:0,
+        downvote:0,
+        comments:[]
+    });
+    localStorage.setItem("posts", JSON.stringify(posts));
+    document.getElementById("postContent").value="";
+    loadPosts();
+}
+
+function react(id,type){
+    posts = posts.map(p=>{
+        if(p.id===id){
+            p[type]++;
+        }
+        return p;
+    });
+    posts = posts.filter(p=>p.downvote < 3);
+    localStorage.setItem("posts", JSON.stringify(posts));
+    loadPosts();
+}
+
+function addComment(id){
+    let input = document.getElementById("c"+id);
+    if(input.value=="") return;
+    posts = posts.map(p=>{
+        if(p.id===id){
+            p.comments.push(nickname+": "+input.value);
+        }
+        return p;
+    });
+    localStorage.setItem("posts", JSON.stringify(posts));
+    loadPosts();
+}
+
+function loadPosts(){
+    let feed = document.getElementById("feed");
+    feed.innerHTML="";
+    posts = JSON.parse(localStorage.getItem("posts")) || [];
+    posts.slice().reverse().forEach(p=>{
+        feed.innerHTML += `
+        <div class="glass-card">
+            <h4>${p.nick}</h4>
+            <p>${p.content}</p>
+            <div class="react">
+                <span onclick="react(${p.id},'love')">❤️ ${p.love}</span>
+                <span onclick="react(${p.id},'care')">🤗 ${p.care}</span>
+                <span onclick="react(${p.id},'downvote')">👎 ${p.downvote}</span>
+            </div>
+            ${p.comments.map(c=>"<div class='comment'>"+c+"</div>").join("")}
+            <input id="c${p.id}" placeholder="Write comment...">
+            <button onclick="addComment(${p.id})">Send</button>
+        </div>`;
+    });
+}
+
+// Dark Mode Toggle
+function toggleDark(){
+    document.body.classList.toggle("dark");
+}
+
+// Scroll Top
+function scrollToTop(){
+    window.scrollTo({top:0, behavior:"smooth"});
+}
+</script>
+</body>
+</html>
